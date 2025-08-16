@@ -47,6 +47,26 @@ class _HomePageState extends State<HomePage> {
                 child: ListTile(
                   title: Text(eachDoc['title']),
                   subtitle: Text(eachDoc['desc']),
+                  trailing: SizedBox(
+                    width: 100,
+                    child: Row(
+                      children: [
+                        IconButton(onPressed: (){
+
+                          titleController.text = eachDoc['title'];
+                          descController.text = eachDoc['desc'];
+                          showModalBottomSheet(context: context, builder: (_){
+                            return buildMyBottomSheet(isUpdate: true, id: snap.data!.docs[index].id);
+                          });
+                        }, icon: Icon(Icons.edit)),
+                        IconButton(onPressed: (){
+                          firestore!.collection("notes")
+                              .doc(snap.data!.docs[index].id)
+                              .delete();
+                        }, icon: Icon(Icons.delete, color: Colors.red,)),
+                      ],
+                    ),
+                  ),
                 ),
               );
             },
@@ -59,55 +79,75 @@ class _HomePageState extends State<HomePage> {
       }),
       floatingActionButton: FloatingActionButton(onPressed: (){
         ///add note using FIRESTORE
+        titleController.text = "";
+        descController.clear();
         showModalBottomSheet(context: context, builder: (_){
-          return Container(
-            padding: EdgeInsets.all(10),
-            width: double.infinity,
-            height: 300,
-            child: Column(
-              children: [
-                Text("Add Note", style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold),
-                ),
-                TextField(
-                  controller: titleController,
-                  decoration: InputDecoration(
-                    hintText: 'Title',
-                    labelText: 'Title',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10)
-                    ),
-                  ),
-                ),
-                SizedBox(height: 10,),
-                TextField(
-                  controller: descController,
-                  maxLines: 3,
-                  decoration: InputDecoration(
-                    hintText: 'Description',
-                    labelText: 'Description',
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10)
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  height: 10,
-                ),
-                ElevatedButton(onPressed: (){
-                  firestore!.collection("notes").add({
-                    "title" : titleController.text,
-                    "desc" : descController.text,
-                    "created_at" : DateTime.now().millisecondsSinceEpoch
-                  });
-                  Navigator.pop(context);
-                }, child: Text('Save'))
-              ],
-            ),
-          );
+          return buildMyBottomSheet();
         });
       }, child: Icon(Icons.add),),
+    );
+
+
+  }
+
+  Widget buildMyBottomSheet({bool isUpdate = false, String? id}){
+    return Container(
+      padding: EdgeInsets.all(10),
+      width: double.infinity,
+      height: 300,
+      child: Column(
+        children: [
+          Text(isUpdate ? "Update Note" : "Add Note", style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold),
+          ),
+          TextField(
+            controller: titleController,
+            decoration: InputDecoration(
+              hintText: 'Title',
+              labelText: 'Title',
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10)
+              ),
+            ),
+          ),
+          SizedBox(height: 10,),
+          TextField(
+            controller: descController,
+            maxLines: 3,
+            decoration: InputDecoration(
+              hintText: 'Description',
+              labelText: 'Description',
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10)
+              ),
+            ),
+          ),
+          SizedBox(
+            height: 10,
+          ),
+          ElevatedButton(onPressed: (){
+
+            if(isUpdate){
+              firestore!.collection("notes")
+                  .doc(id!)
+                  .update({
+                'title': titleController.text,
+                'desc': descController.text,
+              });
+            } else {
+              firestore!.collection("notes").add({
+                "title": titleController.text,
+                "desc": descController.text,
+                "created_at": DateTime
+                    .now()
+                    .millisecondsSinceEpoch
+              });
+            }
+            Navigator.pop(context);
+          }, child: Text('Save'))
+        ],
+      ),
     );
   }
 }
